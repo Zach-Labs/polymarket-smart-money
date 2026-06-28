@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+smartmoney.db
+smartmoney.db-wal
+smartmoney.db-shm
+*.csv
+.DS_Store

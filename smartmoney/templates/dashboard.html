@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polymarket Smart-Money Consensus</title>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --line:#21262d; --txt:#e6edf3;
+          --mut:#8b949e; --grn:#2ea043; --red:#da3633; --acc:#58a6ff;
+          --yel:#d29922; --pur:#bc8cff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt);
+         font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+  a { color:var(--acc); }
+  header { padding:14px 22px; border-bottom:1px solid var(--line);
+           position:sticky; top:0; background:var(--bg); z-index:5; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .sub { color:var(--mut); font-size:13px; }
+  .wrap { padding:14px 22px; max-width:1240px; }
+  .statusbar { display:flex; flex-wrap:wrap; gap:9px 14px; align-items:center;
+               margin-top:8px; font-size:13px; }
+  .pill { padding:3px 10px; border:1px solid var(--line); border-radius:20px;
+          color:var(--mut); }
+  .pill.live { color:var(--grn); border-color:rgba(46,160,67,.4); }
+  .pill.busy { color:var(--yel); border-color:rgba(210,153,34,.4); }
+  button.refresh { background:var(--acc); color:#0d1117; border:none; cursor:pointer;
+          font-weight:600; padding:5px 14px; border-radius:6px; font-size:13px; }
+  button.refresh:hover { filter:brightness(1.1); }
+  .spin { display:inline-block; animation:sp 1s linear infinite; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+
+  details.help { background:var(--card); border:1px solid var(--line);
+                 border-radius:10px; margin:12px 0; padding:11px 15px; }
+  details.help summary { cursor:pointer; font-weight:600; color:var(--acc); }
+  details.help ul { margin:10px 0 2px; padding-left:18px; }
+  details.help li { margin:6px 0; }
+  details.help b { color:#fff; }
+  .legend { display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; font-size:12px; }
+
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+         margin:12px 0 4px; font-size:13px; }
+  .bar a, .bar button.tg { color:var(--acc); text-decoration:none; padding:3px 9px;
+           border:1px solid var(--line); border-radius:6px; background:none;
+           cursor:pointer; font-size:13px; }
+  .bar a.on, .bar button.on { background:var(--acc); color:#0d1117; border-color:var(--acc); }
+  .bar .lbl { color:var(--mut); }
+  select, input[type=text] { background:var(--card); color:var(--txt);
+           border:1px solid var(--line); border-radius:6px; padding:4px 8px; font-size:13px; }
+  .count { color:var(--mut); font-size:12.5px; margin:6px 0; }
+
+  .row { background:var(--card); border:1px solid var(--line); border-radius:10px;
+         margin:9px 0; padding:13px 15px; }
+  .row summary { list-style:none; cursor:pointer; display:flex; gap:13px;
+                 align-items:center; }
+  .row summary::-webkit-details-marker { display:none; }
+  .rank { color:var(--mut); width:26px; font-variant-numeric:tabular-nums;
+          flex:none; text-align:right; }
+  .main { flex:1; min-width:0; }
+  .q { font-weight:600; }
+  .q a { color:var(--txt); text-decoration:none; }
+  .q a:hover { color:var(--acc); }
+  .plain { color:var(--txt); font-size:12.5px; margin-top:4px; }
+  .plain .bet-yes { color:#3fb950; font-weight:700; }
+  .plain .bet-no  { color:#f85149; font-weight:700; }
+  .plain .odds { color:var(--mut); }
+  .badges { margin-top:5px; display:flex; flex-wrap:wrap; gap:5px; }
+  .badge { display:inline-block; padding:1px 7px; border-radius:20px;
+           font-size:11px; font-weight:600; }
+  .b-yes { background:rgba(46,160,67,.18); color:#3fb950; }
+  .b-no  { background:rgba(218,54,51,.18); color:#f85149; }
+  .b-other { background:rgba(88,166,255,.16); color:var(--acc); }
+  .b-new { background:rgba(210,153,34,.2); color:var(--yel); }
+  .b-genuine { background:rgba(46,160,67,.2); color:#3fb950; }
+  .b-whale { background:rgba(188,140,255,.18); color:var(--pur); }
+  .b-contested { background:rgba(218,54,51,.16); color:#f85149; }
+  .b-restricted { background:rgba(210,153,34,.16); color:var(--yel); }
+  .b-cat { background:rgba(139,148,158,.18); color:var(--mut); }
+  .stats { display:flex; gap:18px; flex:none; text-align:right; }
+  .stat .n { font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .stat .k { font-size:11px; color:var(--mut); text-transform:uppercase;
+             letter-spacing:.04em; }
+  .pos { color:var(--grn); } .neg { color:var(--red); }
+  .help-q { cursor:help; border-bottom:1px dotted var(--mut); }
+  table.holders { width:100%; border-collapse:collapse; margin-top:12px; font-size:13px; }
+  .holders th { text-align:left; color:var(--mut); font-weight:500;
+                border-bottom:1px solid var(--line); padding:5px 8px; }
+  .holders td { padding:5px 8px; border-bottom:1px solid var(--line);
+                font-variant-numeric:tabular-nums; }
+  .holders tr:last-child td { border-bottom:none; }
+  .holders a { color:var(--acc); text-decoration:none; }
+  .rowlinks { margin-top:10px; font-size:12px; }
+  .empty { text-align:center; color:var(--mut); padding:60px; }
+  code { color:var(--mut); font-size:12px; }
+  .money { font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+{% macro money(v) -%}
+{% if v is none %}—{% elif v >= 1000000 %}${{ "%.1f"|format(v/1000000) }}M{% elif v >= 1000 %}${{ "%.1f"|format(v/1000) }}K{% else %}${{ "%.0f"|format(v) }}{% endif %}
+{%- endmacro %}
+{% macro betclass(o) -%}
+{% if (o or '')|lower == 'yes' %}bet-yes{% elif (o or '')|lower == 'no' %}bet-no{% else %}bet-yes{% endif %}
+{%- endmacro %}
+{% macro badgeclass(o) -%}
+{% if (o or '')|lower == 'yes' %}b-yes{% elif (o or '')|lower == 'no' %}b-no{% else %}b-other{% endif %}
+{%- endmacro %}
+{# build a filter URL, overriding only the params passed as kwargs #}
+{% macro flt() -%}
+?sort={{ kwargs.get('sort', sort) }}&min_holders={{ kwargs.get('min_holders', min_holders) }}&genuine={{ kwargs.get('genuine', genuine)|string|lower }}&hide_whale={{ kwargs.get('hide_whale', hide_whale)|string|lower }}&restricted={{ kwargs.get('restricted', restricted) }}&category={{ kwargs.get('category', category) }}&search={{ kwargs.get('search', search)|urlencode }}
+{%- endmacro %}
+
+<header>
+  <h1>Polymarket Smart-Money Consensus</h1>
+  {% if not empty %}
+  <div class="sub">
+    Tracking {{ meta["num_traders"] }} elite traders
+    (top 50 by 7d / 30d / all-time profit) ·
+    {{ meta["num_with_pos"] }} currently holding ·
+    {{ meta["num_positions"] }} open positions
+  </div>
+  {% endif %}
+  <div class="statusbar">
+    <form method="post" action="/refresh" style="margin:0">
+      <button class="refresh" type="submit">⟳ Refresh now</button>
+    </form>
+    {% if status and status.refreshing %}
+      <span class="pill busy"><span class="spin">⟳</span> pulling fresh positions…</span>
+    {% endif %}
+    {% if not empty %}
+      <span class="pill">Data as of {{ meta_when }} · <b>{{ meta_ago }}</b></span>
+      {% if is_live %}
+        <span class="pill live">● Live — auto-refresh in <span id="cd">{{ refresh_seconds }}</span>s</span>
+      {% else %}
+        <span class="pill">Past snapshot · <a href="/">back to live →</a></span>
+      {% endif %}
+    {% endif %}
+    {% if status and status.throttle and status.throttle > 0 %}
+      <span class="pill busy">throttled +{{ status.throttle }}s (API rate-limit)</span>
+    {% endif %}
+    {% if status and status.error %}
+      <span class="pill busy">last pull error: {{ status.error[:70] }}</span>
+    {% endif %}
+  </div>
+</header>
+
+<div class="wrap">
+
+<details class="help">
+  <summary>New here? How to read this board ▾</summary>
+  <ul>
+    <li><b>What this is:</b> the markets the most profitable Polymarket traders
+        hold <b>at the same time</b>. Lots of smart money on one side = a signal.</li>
+    <li><b>Price = the odds.</b> A Yes share at <b>30¢</b> ≈ a <b>30% chance</b>.
+        A share pays <b>$1 if right, $0 if wrong.</b></li>
+    <li><b>Conviction</b> = what share of a trader's whole book is in this one bet.
+        A holder is "strong" at ≥{{ conviction_strong }}%.</li>
+    <li><b>Unrealized P&amp;L</b> = paper profit while the market is live, from the
+        price moving since they bought. Not real until they sell or it resolves.</li>
+    <li><b>To bet:</b> click the market title → opens it on Polymarket → buy the
+        same Yes/No side. Start tiny.</li>
+  </ul>
+  <div class="legend">
+    <span class="badge b-genuine">✓ genuine</span>= 3+ strong holders, no single whale ·
+    <span class="badge b-whale">whale</span>= one trader is most of the money ·
+    <span class="badge b-contested">contested</span>= smart money on both sides ·
+    <span class="badge b-restricted">🌐 geo-restricted</span>= Polymarket flags it restricted (likely not US — verify on your account) ·
+    <span class="badge b-new">+N new</span>= just entered
+  </div>
+</details>
+
+{% if empty %}
+  <div class="empty">
+    Warming up — pulling the first snapshot of ~115 traders.<br><br>
+    This takes ~1–2 min on first run (positions + market enrichment). Auto-refreshes.
+  </div>
+{% else %}
+  <div class="bar">
+    <span class="lbl">Sort:</span>
+    {% for key, label in [("signal","★ Strongest signal"),("strong","Most strong holders"),("heads","Most traders"),("value","Most $"),("conviction","Highest conviction"),("new","Just entered"),("pnl","Group P&L")] %}
+      <a class="{{ 'on' if sort==key else '' }}" href="{{ flt(sort=key) }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+  <div class="bar">
+    <span class="lbl">Min traders:</span>
+    {% for n in [2,3,5,8] %}
+      <a class="{{ 'on' if min_holders==n else '' }}" href="{{ flt(min_holders=n) }}">{{ n }}+</a>
+    {% endfor %}
+    <span class="lbl" style="margin-left:8px;">Filters:</span>
+    <a class="{{ 'on' if genuine else '' }}" href="{{ flt(genuine=(not genuine)) }}">✓ Genuine only</a>
+    <a class="{{ 'on' if hide_whale else '' }}" href="{{ flt(hide_whale=(not hide_whale)) }}">Hide whale-dominated</a>
+    <span class="lbl" style="margin-left:8px;">Region:</span>
+    {% for key, label in [("all","All"),("open","Likely US-open"),("restricted","Geo-restricted")] %}
+      <a class="{{ 'on' if restricted==key else '' }}" href="{{ flt(restricted=key) }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+  <div class="bar">
+    <span class="lbl">Category:</span>
+    <select onchange="location.href=this.value">
+      <option value="{{ flt(category='all') }}" {{ 'selected' if category=='all' else '' }}>All</option>
+      {% for c in categories %}
+        <option value="{{ flt(category=c) }}" {{ 'selected' if category==c else '' }}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <form method="get" action="/" style="display:inline-flex; gap:6px; margin:0;">
+      <input type="hidden" name="sort" value="{{ sort }}">
+      <input type="hidden" name="min_holders" value="{{ min_holders }}">
+      <input type="hidden" name="genuine" value="{{ genuine|string|lower }}">
+      <input type="hidden" name="hide_whale" value="{{ hide_whale|string|lower }}">
+      <input type="hidden" name="restricted" value="{{ restricted }}">
+      <input type="hidden" name="category" value="{{ category }}">
+      <input type="text" name="search" placeholder="search markets…" value="{{ search }}" size="18">
+      <button class="tg" type="submit">Search</button>
+      {% if search %}<a class="tg" href="{{ flt(search='') }}">clear</a>{% endif %}
+    </form>
+    <span class="lbl" style="margin-left:8px;">History:</span>
+    <select onchange="if(this.value){location.href='?snapshot_id='+this.value}else{location.href='/'}">
+      <option value="">● Live (latest)</option>
+      {% for s in snapshots %}
+        <option value="{{ s.id }}" {{ 'selected' if (not is_live and s.id==snap_id) else '' }}>#{{ s.id }} — {{ s.when }}</option>
+      {% endfor %}
+    </select>
+    <a class="tg" href="/export.csv?min_holders={{ min_holders }}">⤓ CSV</a>
+  </div>
+
+  <div class="count">Showing <b>{{ shown }}</b> of {{ total_markets }} consensus markets</div>
+
+  {% if board|length == 0 %}
+    <div class="empty">Nothing matches these filters. Loosen them (try fewer min traders, or turn off "Genuine only").</div>
+  {% endif %}
+
+  {% for g in board %}
+  <details class="row">
+    <summary>
+      <span class="rank">{{ loop.index }}</span>
+      <span class="main">
+        <span class="q">
+          {% if g.event_slug %}<a href="https://polymarket.com/event/{{ g.event_slug }}" target="_blank">{{ g.title }}</a>
+          {% else %}{{ g.title }}{% endif %}
+        </span>
+        <span class="badge {{ badgeclass(g.outcome) }}">{{ g.outcome }}</span>
+        <div class="plain">
+          <b>{{ g.headcount }}</b> traders bought
+          <span class="{{ betclass(g.outcome) }}">{{ g.outcome|upper }}</span>
+          (<b>{{ g.strong_holders }}</b> with real conviction) ·
+          <span class="odds">market implies ~{{ "%.0f"|format((g.cur_price or 0)*100) }}% odds</span> ·
+          avg conviction {{ "%.0f"|format(g.avg_conviction*100) }}%
+          {% if g.end_date %}· resolves {{ g.end_date[:10] }}{% endif %}
+        </div>
+        <div class="badges">
+          {% if g.genuine %}<span class="badge b-genuine">✓ genuine consensus</span>{% endif %}
+          {% if g.whale_dominated %}<span class="badge b-whale">🐋 whale {{ "%.0f"|format(g.whale_share*100) }}%</span>{% endif %}
+          {% if g.contested %}<span class="badge b-contested">⚔ contested</span>{% endif %}
+          {% if g.new_entrants %}<span class="badge b-new">+{{ g.new_entrants }} just entered</span>{% endif %}
+          {% if g.exited %}<span class="badge b-cat">−{{ g.exited }} exited</span>{% endif %}
+          {% if g.restricted %}<span class="badge b-restricted">🌐 geo-restricted</span>{% endif %}
+          {% if g.category %}<span class="badge b-cat">{{ g.category }}</span>{% endif %}
+        </div>
+      </span>
+      <span class="stats">
+        <span class="stat"><div class="n">{{ g.signal_score }}</div><div class="k help-q" title="Composite: rewards many strong holders + fresh entries, penalizes whale-dominated markets.">signal</div></span>
+        <span class="stat"><div class="n">{{ g.headcount }}</div><div class="k">traders</div></span>
+        <span class="stat"><div class="n money">{{ money(g.total_value) }}</div><div class="k">on it</div></span>
+        <span class="stat"><div class="n money {{ 'pos' if g.total_pnl>=0 else 'neg' }}">{{ money(g.total_pnl) }}</div><div class="k help-q" title="Paper P&L while live; not realized.">unreal. P&L</div></span>
+      </span>
+    </summary>
+    <table class="holders">
+      <thead><tr>
+        <th>Trader</th><th>Bet</th><th style="text-align:right">Shares</th>
+        <th style="text-align:right">Bought at</th><th style="text-align:right">Value now</th>
+        <th style="text-align:right">Unreal. P&L</th><th style="text-align:right">% of book</th>
+      </tr></thead>
+      <tbody>
+      {% for h in g.holders %}
+        <tr>
+          <td><a href="/trader/{{ h.wallet }}">{{ h.name }}</a>{% if h.is_new %}<span class="badge b-new">new</span>{% endif %}</td>
+          <td class="{{ betclass(g.outcome) }}">{{ g.outcome|upper }}</td>
+          <td style="text-align:right">{{ "%.0f"|format(h.size or 0) }}</td>
+          <td style="text-align:right">{{ "%.0f"|format((h.avg_price or 0)*100) }}¢</td>
+          <td style="text-align:right">{{ money(h.current_value) }}</td>
+          <td style="text-align:right" class="{{ 'pos' if (h.cash_pnl or 0)>=0 else 'neg' }}">{{ money(h.cash_pnl) }}</td>
+          <td style="text-align:right">{{ "%.0f"|format(h.conviction*100) }}%</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="rowlinks">
+      {% if g.event_slug %}<a href="https://polymarket.com/event/{{ g.event_slug }}" target="_blank">↗ Open on Polymarket to bet</a> · {% endif %}
+      <a href="/market/{{ g.condition_id }}">full holder breakdown →</a>
+    </div>
+  </details>
+  {% endfor %}
+{% endif %}
+</div>
+
+{% if is_live %}
+<script>
+var remaining = {{ refresh_seconds }};
+var cd = document.getElementById('cd');
+setInterval(function () {
+  var reading = document.querySelector('details.row[open]');
+  if (document.hidden || reading) { return; }
+  remaining -= 1;
+  if (cd) cd.textContent = Math.max(0, remaining);
+  if (remaining <= 0) { location.reload(); }
+}, 1000);
+</script>
+{% endif %}
+</body>
+</html>

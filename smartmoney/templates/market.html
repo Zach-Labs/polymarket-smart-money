@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} — market</title>
+<style>
+  body { margin:0; background:#0d1117; color:#e6edf3;
+         font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+  a { color:#58a6ff; }
+  .wrap { padding:18px 24px; max-width:1100px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:#8b949e; font-size:13px; margin-bottom:14px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; color:#8b949e; font-weight:500; border-bottom:1px solid #21262d; padding:6px 8px; }
+  td { padding:6px 8px; border-bottom:1px solid #21262d; font-variant-numeric:tabular-nums; }
+  td a { text-decoration:none; }
+  .pos { color:#2ea043; } .neg { color:#da3633; }
+  .b-yes { color:#3fb950; } .b-no { color:#f85149; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><a href="/">← back to consensus board</a></div>
+  <h1>{{ title }}</h1>
+  <div class="sub">
+    {% if event_slug %}<a href="https://polymarket.com/event/{{ event_slug }}" target="_blank">Open on Polymarket ↗</a> · {% endif %}
+    <code>{{ condition_id }}</code> · {{ holders|length }} tracked traders holding
+  </div>
+  <table>
+    <thead><tr>
+      <th>Trader</th><th>Bet</th><th style="text-align:right">Shares</th>
+      <th style="text-align:right">Bought at</th><th style="text-align:right">Now</th>
+      <th style="text-align:right">Value</th><th style="text-align:right">Unreal. P&L</th>
+    </tr></thead>
+    <tbody>
+    {% for h in holders %}
+      <tr>
+        <td><a href="/trader/{{ h.wallet }}">{{ h.name }}</a></td>
+        <td class="{{ 'b-yes' if (h.outcome or '')|lower=='yes' else 'b-no' if (h.outcome or '')|lower=='no' else '' }}">{{ h.outcome }}</td>
+        <td style="text-align:right">{{ "%.0f"|format(h.size or 0) }}</td>
+        <td style="text-align:right">{{ "%.0f"|format((h.avg_price or 0)*100) }}¢</td>
+        <td style="text-align:right">{{ "%.0f"|format((h.cur_price or 0)*100) }}¢</td>
+        <td style="text-align:right">${{ "%.0f"|format(h.current_value or 0) }}</td>
+        <td style="text-align:right" class="{{ 'pos' if (h.cash_pnl or 0)>=0 else 'neg' }}">${{ "%.0f"|format(h.cash_pnl or 0) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+</body>
+</html>
